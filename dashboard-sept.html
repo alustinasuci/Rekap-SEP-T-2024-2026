@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Rekap Tes SEP-T 2024–2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/papaparse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --ink:#152238;
+    --ink-soft:#4a5670;
+    --paper:#f5f4ef;
+    --panel:#ffffff;
+    --line:#e2ded2;
+    --gold:#b8873a;
+    --gold-soft:#f1e3c8;
+    --teal:#2c6e75;
+    --teal-soft:#dfeceb;
+    --red:#a4432f;
+    --shadow: 0 1px 2px rgba(21,34,56,.04), 0 8px 24px -12px rgba(21,34,56,.12);
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(21,34,56,0.05) 1px, transparent 0);
+    background-size: 22px 22px;
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding: 32px 20px 80px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  /* ---------- HEADER ---------- */
+  header{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:24px;
+    flex-wrap:wrap;
+    margin-bottom:34px;
+    padding-bottom:24px;
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--gold);
+    font-weight:500;
+    margin-bottom:10px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .eyebrow::before{content:"";width:16px;height:1px;background:var(--gold);display:inline-block;}
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:clamp(28px,4vw,42px);
+    line-height:1.05;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  h1 em{font-style:italic;font-weight:500;color:var(--teal);}
+  .sub{color:var(--ink-soft);font-size:14.5px;margin-top:10px;max-width:520px;line-height:1.5;}
+
+  .seal{
+    width:112px;height:112px;border-radius:50%;
+    border:1.5px solid var(--gold);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    position:relative;flex-shrink:0;
+    font-family:'JetBrains Mono',monospace;
+    color:var(--gold);
+  }
+  .seal::before{
+    content:"";position:absolute;inset:6px;border:1px dashed var(--gold);border-radius:50%;opacity:.55;
+  }
+  .seal .n{font-family:'Fraunces',serif;font-size:26px;font-weight:700;color:var(--ink);}
+  .seal .l{font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;margin-top:2px;}
+
+  /* ---------- UPLOAD ---------- */
+  .step-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);
+    margin:0 0 12px 2px;
+  }
+  .upload-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:14px;margin-bottom:18px;
+  }
+  .upload-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 18px 16px;box-shadow:var(--shadow);
+    position:relative; transition:border-color .15s ease;
+  }
+  .upload-card.filled{border-color:var(--teal);}
+  .upload-card .year{
+    font-family:'Fraunces',serif;font-size:22px;font-weight:600;color:var(--ink);
+  }
+  .upload-card .status{
+    font-size:12.5px;color:var(--ink-soft);margin-top:2px;min-height:16px;word-break:break-word;
+  }
+  .upload-card.filled .status{color:var(--teal);font-weight:600;}
+  .upload-card input[type=file]{display:none;}
+  .upload-btn{
+    display:inline-flex;align-items:center;gap:7px;
+    margin-top:14px;
+    font-size:13px;font-weight:600;color:var(--ink);
+    background:var(--gold-soft);border:1px solid var(--gold);
+    padding:8px 14px;border-radius:999px;cursor:pointer;
+    transition:transform .1s ease;
+  }
+  .upload-btn:hover{transform:translateY(-1px);}
+  .upload-card .clear{
+    position:absolute;top:14px;right:14px;font-size:11px;color:var(--ink-soft);
+    background:none;border:none;cursor:pointer;text-decoration:underline;opacity:.7;
+  }
+
+  .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:22px 0 40px;}
+  .btn-primary{
+    font-family:'Inter',sans-serif;font-weight:700;font-size:14.5px;color:#fff;
+    background:var(--ink);border:none;padding:13px 26px;border-radius:999px;cursor:pointer;
+    box-shadow:var(--shadow);
+  }
+  .btn-primary:disabled{background:#b7bccb;cursor:not-allowed;}
+  .btn-secondary{
+    font-family:'Inter',sans-serif;font-weight:700;font-size:14.5px;color:var(--ink);
+    background:var(--panel);border:1.5px solid var(--ink);padding:12px 24px;border-radius:999px;cursor:pointer;
+  }
+  .btn-secondary:disabled{opacity:.4;cursor:not-allowed;border-color:#b7bccb;color:#b7bccb;}
+  #errorBox{
+    display:none;background:#fbe9e4;border:1px solid var(--red);color:var(--red);
+    padding:12px 16px;border-radius:10px;font-size:13.5px;margin-bottom:24px;white-space:pre-line;
+  }
+
+  /* ---------- RESULTS ---------- */
+  #results{display:none;}
+  .stat-row{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:12px;margin-bottom:28px;
+  }
+  .stat{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;box-shadow:var(--shadow);
+  }
+  .stat .v{font-family:'Fraunces',serif;font-size:28px;font-weight:600;color:var(--ink);}
+  .stat .k{font-size:12px;color:var(--ink-soft);margin-top:2px;letter-spacing:.02em;}
+
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:24px;box-shadow:var(--shadow);margin-bottom:24px;
+  }
+  .panel h2{
+    font-family:'Fraunces',serif;font-size:19px;font-weight:600;margin:0 0 4px;
+  }
+  .panel .desc{font-size:13px;color:var(--ink-soft);margin:0 0 18px;}
+
+  .chart-row{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;}
+  @media (max-width:820px){.chart-row{grid-template-columns:1fr;}}
+  .chart-box{position:relative;height:320px;}
+
+  .table-wrap{
+    max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:10px;
+  }
+  table{border-collapse:collapse;width:100%;font-size:13px;}
+  thead th{
+    position:sticky;top:0;background:var(--ink);color:#fff;
+    text-align:left;padding:11px 14px;font-weight:600;font-size:11.5px;
+    letter-spacing:.04em;text-transform:uppercase;z-index:2;
+  }
+  thead th:first-child{border-top-left-radius:0;}
+  tbody td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink);white-space:nowrap;}
+  tbody tr:nth-child(even){background:#faf9f5;}
+  tbody tr:hover{background:var(--teal-soft);}
+  td.num, th.num{text-align:right;font-family:'JetBrains Mono',monospace;}
+  td.rank{color:var(--ink-soft);font-family:'JetBrains Mono',monospace;font-size:12px;}
+  .badge{
+    display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;
+    padding:2px 8px;border-radius:999px;background:var(--gold-soft);color:#7a5a1f;
+  }
+
+  .search-row{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
+  .search-row input{
+    flex:1;min-width:200px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);
+    font-family:'Inter',sans-serif;font-size:13.5px;background:#fbfaf7;
+  }
+  .search-row input:focus{outline:2px solid var(--teal);outline-offset:1px;}
+  .count-pill{font-size:12px;color:var(--ink-soft);font-family:'JetBrains Mono',monospace;white-space:nowrap;}
+
+  footer{margin-top:50px;text-align:center;color:var(--ink-soft);font-size:12px;}
+  footer a{color:var(--teal);}
+
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">Rekap &amp; Audit Peserta</div>
+      <h1>Dashboard Tes <em>SEP-T</em><br>2024–2026</h1>
+      <p class="sub">Unggah data CSV per tahun, dan dashboard ini akan membersihkan, mencocokkan mahasiswa antar tahun, serta menyusun rekap keikutsertaan lengkap dengan grafik dan file Excel siap unduh.</p>
+    </div>
+    <div class="seal" aria-hidden="true">
+      <div class="n" id="sealNum">—</div>
+      <div class="l">Mahasiswa<br>Unik</div>
+    </div>
+  </header>
+
+  <p class="step-label">Langkah 1 — Unggah file CSV</p>
+  <div class="upload-grid" id="uploadGrid"></div>
+
+  <div class="actions">
+    <button class="btn-primary" id="processBtn" disabled>Proses &amp; Buat Rekap</button>
+    <button class="btn-secondary" id="downloadBtn" disabled>Unduh Excel (.xlsx)</button>
+    <span class="count-pill" id="fileHint">Unggah minimal satu file CSV untuk mulai.</span>
+  </div>
+
+  <div id="errorBox"></div>
+
+  <div id="results">
+
+    <div class="stat-row" id="statRow"></div>
+
+    <div class="panel">
+      <h2>Jumlah Mahasiswa berdasarkan Banyaknya Tes</h2>
+      <p class="desc">Periode gabungan 2024–2026. Diagram batang menunjukkan jumlah mahasiswa, diagram lingkaran menunjukkan persentasenya.</p>
+      <div class="chart-row">
+        <div class="chart-box"><canvas id="barChart"></canvas></div>
+        <div class="chart-box"><canvas id="pieChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Rekap 2024–2026</h2>
+      <p class="desc">Diurutkan dari mahasiswa dengan total tes terbanyak. Gulir ke bawah untuk melihat seluruh data.</p>
+      <div class="search-row">
+        <input type="text" id="searchInput" placeholder="Cari nama, NPM, fakultas, atau prodi…">
+        <span class="count-pill" id="rowCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>NPM</th>
+              <th>Nama</th>
+              <th>Fakultas</th>
+              <th>Prodi</th>
+              <th class="num">Tes 2024</th>
+              <th class="num">Tes 2025</th>
+              <th class="num">Tes 2026</th>
+              <th class="num">Total Tes</th>
+            </tr>
+          </thead>
+          <tbody id="rekapBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    Diproses sepenuhnya di peramban Anda — file CSV tidak diunggah ke server mana pun.
+  </footer>
+</div>
+
+<script>
+/* =========================================================
+   KONFIGURASI TAHUN
+========================================================= */
+const TAHUN_LIST = [2024, 2025, 2026];
+const fileData = { 2024:null, 2025:null, 2026:null }; // {name, rows(raw array-of-array)}
+let state = { data: {2024:[],2025:[],2026:[]}, sheets:{}, rekap:[], rekapJumlahTes:[] };
+
+/* =========================================================
+   BUILD UPLOAD CARDS
+========================================================= */
+const uploadGrid = document.getElementById('uploadGrid');
+TAHUN_LIST.forEach(tahun => {
+  const card = document.createElement('div');
+  card.className = 'upload-card';
+  card.id = 'card-' + tahun;
+  card.innerHTML = `
+    <button class="clear" id="clear-${tahun}" style="display:none;">hapus</button>
+    <div class="year">${tahun}</div>
+    <div class="status" id="status-${tahun}">Belum ada file</div>
+    <label class="upload-btn" for="file-${tahun}">
+      Pilih File CSV
+    </label>
+    <input type="file" id="file-${tahun}" accept=".csv,text/csv">
+  `;
+  uploadGrid.appendChild(card);
+
+  document.getElementById(`file-${tahun}`).addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    Papa.parse(file, {
+      header:false,
+      skipEmptyLines:false,
+      complete: res => {
+        fileData[tahun] = { name:file.name, rows:res.data };
+        document.getElementById('status-' + tahun).textContent = file.name;
+        document.getElementById('card-' + tahun).classList.add('filled');
+        document.getElementById('clear-' + tahun).style.display='inline';
+        refreshUploadState();
+      },
+      error: err => {
+        showError(`Gagal membaca file tahun ${tahun}: ${err.message}`);
+      }
+    });
+  });
+
+  document.getElementById(`clear-${tahun}`).addEventListener('click', () => {
+    fileData[tahun] = null;
+    document.getElementById(`file-${tahun}`).value = '';
+    document.getElementById('status-' + tahun).textContent = 'Belum ada file';
+    document.getElementById('card-' + tahun).classList.remove('filled');
+    document.getElementById('clear-' + tahun).style.display='none';
+    refreshUploadState();
+  });
+});
+
+function refreshUploadState(){
+  const filled = TAHUN_LIST.filter(t => fileData[t]);
+  document.getElementById('processBtn').disabled = filled.length === 0;
+  document.getElementById('fileHint').textContent = filled.length
+    ? `${filled.length} dari 3 file siap diproses (${filled.join(', ')}).`
+    : 'Unggah minimal satu file CSV untuk mulai.';
+}
+
+function showError(msg){
+  const box = document.getElementById('errorBox');
+  box.style.display='block';
+  box.textContent = msg;
+}
+function clearError(){
+  const box = document.getElementById('errorBox');
+  box.style.display='none';
+  box.textContent='';
+}
+
+/* =========================================================
+   FUNGSI PEMBERSIHAN (setara versi Python)
+========================================================= */
+function bersihkanTeks(v){
+  if (v===null || v===undefined) return "";
+  let s = String(v);
+  s = s.replace(/\s+/g,' ').trim();
+  return s;
+}
+function bersihkanNPM(v){
+  if (v===null || v===undefined) return "";
+  let s = String(v).trim();
+  if (s.endsWith(".0")) s = s.slice(0,-2);
+  s = s.replace(/[^0-9]/g,"");
+  return s;
+}
+function normalisasiNama(v){
+  return bersihkanTeks(v).toUpperCase().trim();
+}
+function cariHeader(rows){
+  const limit = Math.min(40, rows.length);
+  for (let i=0;i<limit;i++){
+    const row = (rows[i]||[]).map(x => String(x===undefined||x===null?'':x).trim().toLowerCase());
+    const adaNpm = row.some(x => x === "npm");
+    const adaNama = row.some(x => x.includes("nama lengkap"));
+    if (adaNpm && adaNama) return i;
+  }
+  return null;
+}
+
+/* =========================================================
+   BACA & VALIDASI SATU TAHUN
+========================================================= */
+function bacaCSV(tahun, rows){
+  const headerIdx = cariHeader(rows);
+  if (headerIdx === null){
+    throw new Error(`Header (kolom "NPM" dan "Nama Lengkap") tidak ditemukan pada file tahun ${tahun}. Pastikan file CSV sesuai format.`);
+  }
+  const headerRow = (rows[headerIdx]||[]).map(bersihkanTeks);
+  const dataRows = rows.slice(headerIdx+1);
+
+  let idxNpm=null, idxNama=null, idxBelakang=null, idxFakultas=null, idxProdi=null, idxTotal=null, idxTanggal=null;
+  headerRow.forEach((col, idx) => {
+    const c = col.toLowerCase().trim();
+    if (c === "npm") idxNpm = idx;
+    else if (c.includes("nama lengkap")) idxNama = idx;
+    else if (c.includes("nama belakang")) idxBelakang = idx;
+    else if (c.includes("fakultas")) idxFakultas = idx;
+    else if (c.includes("prodi")) idxProdi = idx;
+    else if (c === "total") idxTotal = idx;
+    else if (c.includes("tanggal")) idxTanggal = idx;
+  });
+
+  if (idxNpm===null) throw new Error(`Kolom NPM tidak ditemukan di tahun ${tahun}.`);
+  if (idxNama===null) throw new Error(`Kolom "Nama Lengkap" tidak ditemukan di tahun ${tahun}.`);
+  if (idxTotal===null) throw new Error(`Kolom "Total" tidak ditemukan di tahun ${tahun}.`);
+
+  let hasil = [];
+  for (const row of dataRows){
+    if (!row || row.every(c => c===undefined || c===null || String(c).trim()==='')) continue;
+
+    let npm = bersihkanNPM(row[idxNpm]);
+    let nama = bersihkanTeks(row[idxNama]);
+    if (idxBelakang !== null){
+      const belakang = bersihkanTeks(row[idxBelakang]);
+      nama = (nama + " " + belakang).trim();
+    }
+    const fakultas = idxFakultas!==null ? bersihkanTeks(row[idxFakultas]) : "";
+    const prodi = idxProdi!==null ? bersihkanTeks(row[idxProdi]) : "";
+
+    let skor = parseFloat(String(row[idxTotal]).replace(',','.'));
+    if (isNaN(skor)) skor = null;
+
+    let tanggal = "";
+    if (tahun === 2026 && idxTanggal !== null){
+      tanggal = String(row[idxTanggal] ?? "").trim();
+    }
+
+    if (!/^\d+$/.test(npm)) continue;
+    if (nama.trim() === "") continue;
+
+    const namaNormal = normalisasiNama(nama);
+    const key = npm + " | " + namaNormal;
+
+    hasil.push({NPM:npm, Nama:nama, Fakultas:fakultas, Prodi:prodi, SkorTotal:skor, TanggalTes:tanggal, Tahun:tahun, NamaNormal:namaNormal, Key:key});
+  }
+
+  const counts = {};
+  for (const item of hasil){
+    counts[item.Key] = (counts[item.Key]||0) + 1;
+    item.Percobaan = counts[item.Key];
+  }
+
+  return hasil;
+}
+
+/* =========================================================
+   SHEET PER TAHUN
+========================================================= */
+function buatSheetTahun(data, tahun){
+  const groups = {};
+  const order = [];
+  for (const item of data){
+    if (!groups[item.Key]){ groups[item.Key]=[]; order.push(item.Key); }
+    groups[item.Key].push(item);
+  }
+
+  let maxPercobaan = 0;
+  for (const item of data) maxPercobaan = Math.max(maxPercobaan, item.Percobaan);
+
+  let rows = order.map(key => {
+    const items = groups[key];
+    const first = items[0];
+    const row = { NPM:first.NPM, Nama:first.Nama, Fakultas:first.Fakultas, Prodi:first.Prodi, 'Jumlah Tes': items.length };
+    for (const it of items) row[`Skor Total ${it.Percobaan}`] = it.SkorTotal;
+    if (tahun === 2026){
+      row['Tanggal Tes'] = items.map(it=>it.TanggalTes).filter(t=>t && t.trim()!=='').join(", ");
+    }
+    return row;
+  });
+
+  rows.sort((a,b) => {
+    if (b['Jumlah Tes'] !== a['Jumlah Tes']) return b['Jumlah Tes'] - a['Jumlah Tes'];
+    if (a.Nama !== b.Nama) return a.Nama < b.Nama ? -1 : 1;
+    return a.NPM < b.NPM ? -1 : (a.NPM > b.NPM ? 1 : 0);
+  });
+
+  let cols = ['NPM','Nama','Fakultas','Prodi','Jumlah Tes'];
+  if (tahun === 2026) cols.push('Tanggal Tes');
+  for (let p=1;p<=maxPercobaan;p++) cols.push(`Skor Total ${p}`);
+
+  const finalRows = rows.map(r => {
+    const o = {};
+    for (const c of cols) o[c] = (r[c]!==undefined && r[c]!==null) ? r[c] : '';
+    return o;
+  });
+
+  return { cols, rows: finalRows };
+}
+
+/* =========================================================
+   REKAP GABUNGAN 2024-2026
+========================================================= */
+function buatRekap(data2024, data2025, data2026){
+  const allData = [...data2024, ...data2025, ...data2026];
+  const masterMap = {};
+  const order = [];
+  for (const item of allData){
+    if (!masterMap[item.Key]){
+      masterMap[item.Key] = {NPM:item.NPM, Nama:item.Nama, Fakultas:item.Fakultas, Prodi:item.Prodi};
+      order.push(item.Key);
+    }
+  }
+
+  function countByKey(data){
+    const c = {};
+    for (const item of data) c[item.Key] = (c[item.Key]||0)+1;
+    return c;
+  }
+  const c24 = countByKey(data2024), c25 = countByKey(data2025), c26 = countByKey(data2026);
+
+  let rekap = order.map(key => {
+    const m = masterMap[key];
+    const j24 = c24[key]||0, j25 = c25[key]||0, j26 = c26[key]||0;
+    return {
+      NPM:m.NPM, Nama:m.Nama, Fakultas:m.Fakultas, Prodi:m.Prodi,
+      'Jumlah Tes 2024':j24, 'Jumlah Tes 2025':j25, 'Jumlah Tes 2026':j26,
+      'Total Tes': j24+j25+j26
+    };
+  });
+
+  rekap.sort((a,b) => {
+    if (b['Total Tes'] !== a['Total Tes']) return b['Total Tes']-a['Total Tes'];
+    if (b['Jumlah Tes 2026'] !== a['Jumlah Tes 2026']) return b['Jumlah Tes 2026']-a['Jumlah Tes 2026'];
+    if (b['Jumlah Tes 2025'] !== a['Jumlah Tes 2025']) return b['Jumlah Tes 2025']-a['Jumlah Tes 2025'];
+    if (b['Jumlah Tes 2024'] !== a['Jumlah Tes 2024']) return b['Jumlah Tes 2024']-a['Jumlah Tes 2024'];
+    return a.Nama < b.Nama ? -1 : (a.Nama > b.Nama ? 1 : 0);
+  });
+
+  return rekap;
+}
+
+function buatRekapJumlahTes(rekap){
+  const counts = {};
+  for (const r of rekap) counts[r['Total Tes']] = (counts[r['Total Tes']]||0)+1;
+  const keys = Object.keys(counts).map(Number).sort((a,b)=>a-b);
+  const total = rekap.length || 1;
+  return keys.map(k => ({ 'Jumlah Tes':k, 'Jumlah Mahasiswa':counts[k], 'Persentase': counts[k]/total }));
+}
+
+/* =========================================================
+   PROSES UTAMA
+========================================================= */
+let barChartInstance=null, pieChartInstance=null;
+
+document.getElementById('processBtn').addEventListener('click', () => {
+  clearError();
+  try{
+    const data = {};
+    TAHUN_LIST.forEach(t => { data[t] = fileData[t] ? bacaCSV(t, fileData[t].rows) : []; });
+
+    const sheets = {};
+    TAHUN_LIST.forEach(t => { sheets[t] = buatSheetTahun(data[t], t); });
+
+    const rekap = buatRekap(data[2024], data[2025], data[2026]);
+    const rekapJumlahTes = buatRekapJumlahTes(rekap);
+
+    state = { data, sheets, rekap, rekapJumlahTes };
+
+    renderResults();
+    document.getElementById('downloadBtn').disabled = rekap.length === 0;
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({behavior:'smooth', block:'start'});
+
+  }catch(err){
+    showError(err.message || String(err));
+    document.getElementById('results').style.display='none';
+    document.getElementById('downloadBtn').disabled = true;
+  }
+});
+
+function renderResults(){
+  const { data, rekap, rekapJumlahTes } = state;
+
+  // ---- statistik ----
+  const totalData = TAHUN_LIST.reduce((s,t)=>s+data[t].length,0);
+  const totalMhs = rekap.length;
+  document.getElementById('sealNum').textContent = totalMhs.toLocaleString('id-ID');
+
+  const statRow = document.getElementById('statRow');
+  statRow.innerHTML = '';
+  const stats = [
+    { k:'Total Data Tes (semua tahun)', v: totalData.toLocaleString('id-ID') },
+    { k:'Mahasiswa Unik', v: totalMhs.toLocaleString('id-ID') },
+    ...TAHUN_LIST.map(t => ({ k:`Peserta Tes ${t}`, v: data[t].length ? new Set(data[t].map(d=>d.Key)).size.toLocaleString('id-ID') : '—' }))
+  ];
+  stats.forEach(s => {
+    const el = document.createElement('div');
+    el.className='stat';
+    el.innerHTML = `<div class="v">${s.v}</div><div class="k">${s.k}</div>`;
+    statRow.appendChild(el);
+  });
+
+  // ---- chart ----
+  const labels = rekapJumlahTes.map(r => `${r['Jumlah Tes']} kali`);
+  const jumlahMhs = rekapJumlahTes.map(r => r['Jumlah Mahasiswa']);
+  const palette = ['#152238','#2c6e75','#b8873a','#a4432f','#6c7a96','#7a5a1f','#3f8f97','#8a97b3'];
+
+  if (barChartInstance) barChartInstance.destroy();
+  if (pieChartInstance) pieChartInstance.destroy();
+
+  barChartInstance = new Chart(document.getElementById('barChart'), {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Jumlah Mahasiswa', data:jumlahMhs, backgroundColor:'#2c6e75', borderRadius:6, maxBarThickness:52 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>`${c.parsed.y.toLocaleString('id-ID')} mahasiswa`}} },
+      scales:{ y:{ beginAtZero:true, grid:{color:'#e2ded2'}, ticks:{precision:0} }, x:{ grid:{display:false} } }
+    }
+  });
+
+  pieChartInstance = new Chart(document.getElementById('pieChart'), {
+    type:'pie',
+    data:{ labels, datasets:[{ data:jumlahMhs, backgroundColor: labels.map((_,i)=>palette[i%palette.length]) }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{position:'bottom', labels:{boxWidth:12, font:{size:11}}},
+        tooltip:{callbacks:{label:c=>{
+          const total = jumlahMhs.reduce((a,b)=>a+b,0)||1;
+          const pct = (c.parsed/total*100).toFixed(1);
+          return `${c.label}: ${c.parsed.toLocaleString('id-ID')} (${pct}%)`;
+        }}}
+      }
+    }
+  });
+
+  // ---- tabel ----
+  renderTable(rekap);
+}
+
+function renderTable(rekap, filterText=''){
+  const body = document.getElementById('rekapBody');
+  body.innerHTML = '';
+  const q = filterText.trim().toLowerCase();
+  const filtered = q ? rekap.filter(r =>
+    [r.NPM, r.Nama, r.Fakultas, r.Prodi].some(v => String(v||'').toLowerCase().includes(q))
+  ) : rekap;
+
+  document.getElementById('rowCount').textContent = `${filtered.length.toLocaleString('id-ID')} dari ${rekap.length.toLocaleString('id-ID')} mahasiswa`;
+
+  const frag = document.createDocumentFragment();
+  filtered.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="rank">${i+1}</td>
+      <td>${escapeHtml(r.NPM)}</td>
+      <td>${escapeHtml(r.Nama)}</td>
+      <td>${escapeHtml(r.Fakultas)}</td>
+      <td>${escapeHtml(r.Prodi)}</td>
+      <td class="num">${r['Jumlah Tes 2024']}</td>
+      <td class="num">${r['Jumlah Tes 2025']}</td>
+      <td class="num">${r['Jumlah Tes 2026']}</td>
+      <td class="num"><span class="badge">${r['Total Tes']}</span></td>
+    `;
+    frag.appendChild(tr);
+  });
+  body.appendChild(frag);
+}
+
+function escapeHtml(s){
+  return String(s??'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  renderTable(state.rekap, e.target.value);
+});
+
+/* =========================================================
+   EXPORT EXCEL
+========================================================= */
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  try{
+    const wb = XLSX.utils.book_new();
+
+    TAHUN_LIST.forEach(t => {
+      const s = state.sheets[t];
+      if (!s || s.rows.length === 0) return;
+      const ws = XLSX.utils.json_to_sheet(s.rows, { header: s.cols });
+      applyColumnWidths(ws, s.cols, s.rows);
+      ws['!autofilter'] = { ref: ws['!ref'] };
+      XLSX.utils.book_append_sheet(wb, ws, `Tahun ${t}`);
+    });
+
+    const rekapCols = ['NPM','Nama','Fakultas','Prodi','Jumlah Tes 2024','Jumlah Tes 2025','Jumlah Tes 2026','Total Tes'];
+    const wsRekap = XLSX.utils.json_to_sheet(state.rekap, { header: rekapCols });
+    applyColumnWidths(wsRekap, rekapCols, state.rekap);
+    wsRekap['!autofilter'] = { ref: wsRekap['!ref'] };
+    XLSX.utils.book_append_sheet(wb, wsRekap, 'Rekap 2024-2026');
+
+    const jtCols = ['Jumlah Tes','Jumlah Mahasiswa','Persentase'];
+    const wsJT = XLSX.utils.json_to_sheet(state.rekapJumlahTes, { header: jtCols });
+    // format kolom persentase
+    const range = XLSX.utils.decode_range(wsJT['!ref']);
+    for (let R = range.s.r+1; R <= range.e.r; R++){
+      const cellRef = XLSX.utils.encode_cell({r:R, c:2});
+      if (wsJT[cellRef]) wsJT[cellRef].z = '0.00%';
+    }
+    applyColumnWidths(wsJT, jtCols, state.rekapJumlahTes);
+    XLSX.utils.book_append_sheet(wb, wsJT, 'Rekap Jumlah Tes');
+
+    XLSX.writeFile(wb, 'Hasil_Audit_SEP-T_2024-2026.xlsx');
+  }catch(err){
+    showError('Gagal membuat file Excel: ' + (err.message||err));
+  }
+});
+
+function applyColumnWidths(ws, cols, rows){
+  ws['!cols'] = cols.map(c => {
+    let max = c.length;
+    for (const r of rows){
+      const v = r[c];
+      if (v!==undefined && v!==null){
+        max = Math.max(max, String(v).length);
+      }
+    }
+    return { wch: Math.min(Math.max(max+2, 10), 42) };
+  });
+}
+</script>
+</body>
+</html>
